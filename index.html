@@ -55,6 +55,9 @@ li button{border:0;color:var(--soft)}
 #goals summary::-webkit-details-marker{display:none}
 .bar{position:relative}
 .bar b{position:absolute;right:0;top:0;height:100%;background:#6b6b3a}
+#torch{display:flex;width:48px;height:48px;margin:0 auto 8px;align-items:center;justify-content:center;border-radius:50%;background:var(--line)}
+#torch[hidden]{display:none}
+#torch[aria-pressed="true"]{background:#fff;color:#000;border-color:#000}
 </style>
 </head>
 <body>
@@ -71,8 +74,9 @@ li button{border:0;color:var(--soft)}
 <section>
   <div class="chips" id="meals"></div>
   <div id="reader"></div>
+  <button id="torch" hidden aria-label="Flash" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10v3H7zM7 6h10l-2 5v11H9V11z"/></svg></button>
   <div class="row">
-    <input id="name" placeholder="Nom de l’aliment">
+    <input id="name" placeholder="Nom ou code-barres">
     <button id="scan" style="flex:0 0 auto">📷 Scanner</button>
   </div>
   <div class="row" id="fields"></div>
@@ -179,14 +183,27 @@ $('gs').onclick=()=>{
 $('ring').onclick=()=>{$('goals').open=true;$('goals').scrollIntoView({behavior:'smooth',block:'center'})};
 
 let scanner;
+const torch=on=>$('torch').setAttribute('aria-pressed',on);
+$('torch').onclick=async()=>{
+  const on=$('torch').getAttribute('aria-pressed')!='true';
+  try{
+    if(!scanner.getRunningTrackCapabilities().torch)throw 0;
+    await scanner.applyVideoConstraints({advanced:[{torch:on}]});
+    torch(on);
+  }catch(e){$('msg').textContent='Flash non disponible avec ce navigateur ou cette caméra.'}
+};
 async function stop(){
   const s=scanner;scanner=null;
+  $('torch').hidden=true;torch(false);
   if(s){try{await s.stop();s.clear()}catch(e){}}
   $('scan').textContent='📷 Scanner';
 }
 async function found(text){
   if(!scanner)return;
   await stop();
+  lookup(text);
+}
+async function lookup(text){
   const m=text.match(/^(\d{8,14})$/)||text.match(/\/01\/(\d{8,14})/);
   if(!m){$('msg').textContent='Ce code ne désigne pas un produit : '+text;return}
   $('msg').textContent='Recherche du produit…';
@@ -199,13 +216,19 @@ async function found(text){
     $('msg').textContent='Vérifie avec l’étiquette, complète les cases vides, puis indique la quantité.';
   }catch(e){$('msg').textContent='Recherche impossible. Vérifie ta connexion et réessaie.'}
 }
+$('name').onchange=()=>{const v=$('name').value.replace(/\s/g,'');if(/^\d{8,14}$/.test(v))lookup(v)};
 $('scan').onclick=async()=>{
   if(scanner)return stop();
+  if(!window.isSecureContext||!navigator.mediaDevices){$('msg').textContent='Ouvre l’app depuis son adresse github.io pour utiliser la caméra.';return}
+  if(!window.Html5Qrcode){$('msg').textContent='Le module de scan n’a pas chargé. Vérifie ta connexion et recharge.';return}
   try{
-    scanner=new Html5Qrcode('reader');
+    const F=Html5QrcodeSupportedFormats;
+    scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.QR_CODE]});
     $('scan').textContent='Arrêter';
-    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:150}},found);
-  }catch(e){await stop();$('msg').textContent='Caméra indisponible. Autorise-la, sur la version en ligne du site.'}
+    $('msg').textContent='Place le code-barres bien à plat, à environ 15 cm.';
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.floor(h*.5)}),videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}},found);
+    $('torch').hidden=false;
+  }catch(e){await stop();$('msg').textContent='Caméra indisponible : '+(e.name||e)}
 };
 $('export').onclick=()=>{
   const a=document.createElement('a');

@@ -58,6 +58,9 @@ li button{border:0;color:var(--soft)}
 #torch{display:flex;width:48px;height:48px;margin:0 auto 8px;align-items:center;justify-content:center;border-radius:50%;background:var(--line)}
 #torch[hidden]{display:none}
 #torch[aria-pressed="true"]{background:#fff;color:#000;border-color:#000}
+#reader{position:relative}
+#reader video{display:block;width:100%;height:260px;object-fit:cover}
+#reader::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:var(--main)}
 </style>
 </head>
 <body>
@@ -73,12 +76,13 @@ li button{border:0;color:var(--soft)}
 
 <section>
   <div class="chips" id="meals"></div>
-  <div id="reader"></div>
+  <div id="reader" hidden><video id="video" playsinline muted></video></div>
   <button id="torch" hidden aria-label="Flash" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10v3H7zM7 6h10l-2 5v11H9V11z"/></svg></button>
   <div class="row">
     <input id="name" placeholder="Nom ou code-barres">
-    <button id="scan" style="flex:0 0 auto">📷 Scanner</button>
-  </div>
+    </div>
+  <div class="row"><button id="scan">📷 Scanner</button><button id="photo">🖼 Photo du code</button></div>
+  <input type="file" id="file" accept="image/*" capture="environment" hidden>
   <div class="row" id="fields"></div>
   <div class="row" id="fields2"></div>
   <div class="row"><button id="add">Ajouter</button><button class="go" id="next">Valider le repas</button></div>
@@ -93,7 +97,7 @@ li button{border:0;color:var(--soft)}
 </section>
 <p style="text-align:center"><button id="export">Sauvegarder mes données</button></p>
 
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const MEALS=['Petit-déj','Déjeuner','Goûter','Dîner'];
@@ -182,27 +186,64 @@ $('gs').onclick=()=>{
 };
 $('ring').onclick=()=>{$('goals').open=true;$('goals').scrollIntoView({behavior:'smooth',block:'center'})};
 
-let scanner;
+let stream,detector,run=0,active=false;
+const say=t=>$('msg').textContent=t;
+const reader=()=>detector||=new BarcodeDetectionAPI.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','qr_code']});
 const torch=on=>$('torch').setAttribute('aria-pressed',on);
 $('torch').onclick=async()=>{
   const on=$('torch').getAttribute('aria-pressed')!='true';
   try{
-    if(!scanner.getRunningTrackCapabilities().torch)throw 0;
-    await scanner.applyVideoConstraints({advanced:[{torch:on}]});
+    const t=stream.getVideoTracks()[0];
+    if(!t.getCapabilities().torch)throw 0;
+    await t.applyConstraints({advanced:[{torch:on}]});
     torch(on);
-  }catch(e){$('msg').textContent='Flash non disponible avec ce navigateur ou cette caméra.'}
+  }catch(e){say('Flash non disponible ici. Utilise « Photo du code » avec le flash de l’appareil photo.')}
 };
-async function stop(){
-  const s=scanner;scanner=null;
-  $('torch').hidden=true;torch(false);
-  if(s){try{await s.stop();s.clear()}catch(e){}}
+function stop(){
+  run++;active=false;
+  stream?.getTracks().forEach(t=>t.stop());stream=null;
+  $('video').srcObject=null;
+  $('reader').hidden=$('torch').hidden=true;torch(false);
   $('scan').textContent='📷 Scanner';
 }
-async function found(text){
-  if(!scanner)return;
-  await stop();
-  lookup(text);
+async function tick(id){
+  if(id!=run)return;
+  try{
+    if($('video').readyState>1){
+      const r=await reader().detect($('video'));
+      if(id!=run)return;
+      if(r.length){stop();navigator.vibrate?.(80);return lookup(r[0].rawValue)}
+    }
+  }catch(e){stop();return say('Le lecteur n’a pas chargé. Vérifie ta connexion et recharge la page.')}
+  setTimeout(()=>tick(id),120);
 }
+$('scan').onclick=async()=>{
+  if(active)return stop();
+  const id=++run;active=true;
+  $('scan').textContent='Arrêter';
+  say('Code-barres bien à plat, à environ 15 cm.');
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(id!=run)return s.getTracks().forEach(t=>t.stop());
+    stream=s;$('video').srcObject=s;
+    $('reader').hidden=$('torch').hidden=false;
+    await $('video').play();
+    tick(id);
+  }catch(e){if(id==run){stop();say('Caméra indisponible : '+(e.name||e))}}
+};
+$('photo').onclick=()=>{stop();$('file').click()};
+$('file').onchange=async()=>{
+  const f=$('file').files[0];
+  if(!f)return;
+  say('Lecture du code…');
+  try{
+    const r=await reader().detect(f);
+    if(r.length)await lookup(r[0].rawValue);
+    else say('Aucun code lu. Reprends la photo plus près et bien nette.');
+  }catch(e){say('Photo illisible ou lecteur non chargé. Réessaie.')}
+  $('file').value='';
+};
+$('name').onchange=()=>{const v=$('name').value.replace(/\s/g,'');if(/^\d{8,14}$/.test(v))lookup(v)};
 async function lookup(text){
   const m=text.match(/^(\d{8,14})$/)||text.match(/\/01\/(\d{8,14})/);
   if(!m){$('msg').textContent='Ce code ne désigne pas un produit : '+text;return}
@@ -216,20 +257,6 @@ async function lookup(text){
     $('msg').textContent='Vérifie avec l’étiquette, complète les cases vides, puis indique la quantité.';
   }catch(e){$('msg').textContent='Recherche impossible. Vérifie ta connexion et réessaie.'}
 }
-$('name').onchange=()=>{const v=$('name').value.replace(/\s/g,'');if(/^\d{8,14}$/.test(v))lookup(v)};
-$('scan').onclick=async()=>{
-  if(scanner)return stop();
-  if(!window.isSecureContext||!navigator.mediaDevices){$('msg').textContent='Ouvre l’app depuis son adresse github.io pour utiliser la caméra.';return}
-  if(!window.Html5Qrcode){$('msg').textContent='Le module de scan n’a pas chargé. Vérifie ta connexion et recharge.';return}
-  try{
-    const F=Html5QrcodeSupportedFormats;
-    scanner=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.QR_CODE]});
-    $('scan').textContent='Arrêter';
-    $('msg').textContent='Place le code-barres bien à plat, à environ 15 cm.';
-    await scanner.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.floor(h*.5)}),videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}},found);
-    $('torch').hidden=false;
-  }catch(e){await stop();$('msg').textContent='Caméra indisponible : '+(e.name||e)}
-};
 $('export').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));

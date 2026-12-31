@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mes repas">
+<title>Mes repas</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#14261f;--soft:#5d7068;--line:#dde5e1;--main:#17795a;--on:#fff;--water:#2486c7;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1714;--card:#17231e;--ink:#eaf2ee;--soft:#9bb0a7;--line:#2b3b34;--main:#4fc79c;--on:#08150f;--water:#5cb8f0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:460px;margin-inline:auto}
+section{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px}
+h2{font-size:1.05rem;margin:0 0 12px}
+button,input{font:inherit;color:inherit;border-radius:12px;border:1px solid var(--line);background:none;padding:11px}
+input{width:100%;min-width:0}
+button{cursor:pointer}
+.go{background:var(--main);color:var(--on);border:0;font-weight:600}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.row>*{flex:1}
+.ring{display:block;width:190px;height:190px;margin:0 auto 6px;border:0;padding:0;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center}
+.ring b{font-size:2.6rem}
+small{color:var(--soft)}
+.macro{margin-top:10px}
+.macro p{display:flex;justify-content:space-between;margin:0 0 4px}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--main)}
+details{margin-top:12px;color:var(--soft)}
+.chips{display:flex;gap:6px;margin-bottom:10px}
+.chips button{flex:1;padding:8px 2px;font-size:.82rem}
+.chips .on{background:var(--ink);color:var(--card)}
+label{font-size:.8rem;color:var(--soft)}
+ul{list-style:none;padding:0;margin:12px 0 0}
+li{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+li button{border:0;color:var(--soft)}
+#msg{color:var(--soft);font-size:.9rem;margin:8px 0 0}
+#reader{margin-bottom:8px;border-radius:12px;overflow:hidden}
+.glasses{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.glasses button{border:0;padding:0}
+.glasses path{fill:none;stroke:var(--water);stroke-width:2}
+.glasses .full path{fill:var(--water)}
+</style>
+</head>
+<body>
+<section>
+  <button class="ring" id="ring" aria-label="Modifier mon objectif de calories">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="var(--main)" stroke-width="8" pathLength="100" stroke-dasharray="0 100"/></svg>
+    <div><b id="kcal">0</b><small id="goal"></small></div>
+  </button>
+  <div id="macros"></div>
+  <details><summary>Sucres, fibres, sel</summary><div id="extra"></div></details>
+</section>
+
+<section>
+  <div class="chips" id="meals"></div>
+  <div id="reader"></div>
+  <div class="row">
+    <input id="name" placeholder="Nom de l’aliment">
+    <button id="scan" style="flex:0 0 auto">📷 Scanner</button>
+  </div>
+  <div class="row" id="fields"></div>
+  <div class="row" id="fields2"></div>
+  <div class="row"><button id="add">Ajouter</button><button class="go" id="next">Valider le repas</button></div>
+  <p id="msg" role="status"></p>
+  <ul id="list"></ul>
+</section>
+
+<section>
+  <h2>Eau : <span id="ml"></span></h2>
+  <div class="glasses" id="glasses"></div>
+</section>
+<p style="text-align:center"><button id="export">Sauvegarder mes données</button></p>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const MEALS=['Petit-déj','Déjeuner','Goûter','Dîner'];
+// [clé, libellé, clé Open Food Facts, objectif en g]
+const N=[['k','Calories','energy-kcal'],['p','Protéines','proteins',100],['g','Glucides','carbohydrates',250],['l','Lipides','fat',70],['s','Sucres','sugars',50],['f','Fibres','fiber',30],['se','Sel','salt',5]];
+let db={goal:2000,days:{}};
+try{db=JSON.parse(localStorage.getItem('repas'))||db}catch(e){}
+let meal=0;
+const today=()=>new Date().toLocaleDateString('fr-CA');
+const day=()=>db.days[today()]||(db.days[today()]={items:[],water:0});
+const save=()=>{try{localStorage.setItem('repas',JSON.stringify(db))}catch(e){$('msg').textContent='Enregistrement impossible sur cet appareil.'}};
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+const fmt=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
+
+function field(box,id,text){
+  const l=document.createElement('label');
+  l.textContent=text;
+  const i=document.createElement('input');
+  i.id=id;i.inputMode='decimal';
+  l.append(i);$(box).append(l);
+}
+field('fields','q','Quantité (g)');
+N.slice(0,4).forEach(n=>field('fields',n[0],n[0]=='k'?'kcal/100g':n[1].slice(0,5)+'./100g'));
+N.slice(4).forEach(n=>field('fields2',n[0],n[1]+'/100g'));
+$('fields').style.flexWrap='wrap';
+[...$('fields').children].forEach(c=>c.style.flex='1 0 28%');
+
+function render(){
+  const d=day(),t={};
+  N.forEach(n=>t[n[0]]=d.items.reduce((a,x)=>a+x[n[0]],0));
+  $('kcal').textContent=Math.round(t.k);
+  $('goal').textContent='sur '+db.goal+' kcal';
+  $('arc').setAttribute('stroke-dasharray',Math.min(100,t.k/db.goal*100)+' 100');
+  const bar=n=>`<div class="macro"><p><span>${n[1]}</span><small>${fmt(t[n[0]])} / ${n[3]} g</small></p><div class="bar"><i style="width:${Math.min(100,t[n[0]]/n[3]*100)}%"></i></div></div>`;
+  $('macros').innerHTML=N.slice(1,4).map(bar).join('');
+  $('extra').innerHTML=N.slice(4).map(bar).join('');
+  $('meals').replaceChildren(...MEALS.map((m,i)=>{
+    const b=document.createElement('button');
+    b.textContent=m;if(i==meal)b.className='on';
+    b.onclick=()=>{meal=i;render()};
+    return b;
+  }));
+  $('list').replaceChildren(...d.items.filter(x=>x.meal==meal).map(x=>{
+    const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
+    s.textContent=`${x.name}, ${fmt(x.q)} g, ${Math.round(x.k)} kcal`;
+    b.textContent='✕';b.ariaLabel='Supprimer';
+    b.onclick=()=>{d.items.splice(d.items.indexOf(x),1);save();render()};
+    li.append(s,b);return li;
+  }));
+  $('ml').textContent=d.water*250+' ml';
+  $('glasses').replaceChildren(...Array.from({length:Math.max(8,d.water+1)},(_,i)=>{
+    const b=document.createElement('button');
+    b.className=i<d.water?'full':'';
+    b.ariaLabel='Verre '+(i+1);
+    b.innerHTML='<svg width="36" height="44" viewBox="0 0 36 44"><path d="M4 3h28l-4 38H8z"/></svg>';
+    b.onclick=()=>{d.water=i<d.water?i:i+1;save();render()};
+    return b;
+  }));
+}
+
+function add(){
+  const q=num($('q').value);
+  if(!q||!$('k').value){$('msg').textContent='Indique la quantité et les kcal pour 100 g.';return false}
+  const item={meal,q,name:$('name').value.trim()||'Aliment'};
+  N.forEach(n=>item[n[0]]=num($(n[0]).value)*q/100);
+  day().items.push(item);save();
+  document.querySelectorAll('input').forEach(i=>i.value='');
+  $('msg').textContent='Ajouté.';
+  render();return true;
+}
+$('add').onclick=add;
+$('next').onclick=()=>{
+  if(($('q').value||$('k').value)&&!add())return;
+  $('msg').textContent=MEALS[meal]+' validé.';
+  meal=(meal+1)%4;render();
+};
+$('ring').onclick=()=>{
+  const v=num(prompt('Objectif de calories par jour',db.goal));
+  if(v>0){db.goal=Math.round(v);save();render()}
+};
+
+let scanner;
+async function stop(){
+  const s=scanner;scanner=null;
+  if(s){try{await s.stop();s.clear()}catch(e){}}
+  $('scan').textContent='📷 Scanner';
+}
+async function found(text){
+  if(!scanner)return;
+  await stop();
+  const m=text.match(/^(\d{8,14})$/)||text.match(/\/01\/(\d{8,14})/);
+  if(!m){$('msg').textContent='Ce code ne désigne pas un produit : '+text;return}
+  $('msg').textContent='Recherche du produit…';
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${m[1]}.json?fields=product_name,product_name_fr,nutriments`);
+    const p=(await r.json()).product;
+    if(!p){$('msg').textContent='Produit inconnu : saisis les valeurs de l’étiquette.';return}
+    $('name').value=p.product_name_fr||p.product_name||'';
+    N.forEach(n=>$(n[0]).value=p.nutriments?.[n[2]+'_100g']??'');
+    $('msg').textContent='Vérifie avec l’étiquette, complète les cases vides, puis indique la quantité.';
+  }catch(e){$('msg').textContent='Recherche impossible. Vérifie ta connexion et réessaie.'}
+}
+$('scan').onclick=async()=>{
+  if(scanner)return stop();
+  try{
+    scanner=new Html5Qrcode('reader');
+    $('scan').textContent='Arrêter';
+    await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:240,height:150}},found);
+  }catch(e){await stop();$('msg').textContent='Caméra indisponible. Autorise-la, sur la version en ligne du site.'}
+};
+$('export').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+  a.download='mes-repas-'+today()+'.json';a.click();
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else render()});
+render();
+</script>
+</body>
+</html>

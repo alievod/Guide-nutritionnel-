@@ -51,6 +51,10 @@ li button{border:0;color:var(--soft)}
 @keyframes wave{from{transform:translateX(0) scaleY(1)}to{transform:translateX(36px) scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.pour,.wave{animation:none}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+#goals summary{list-style:none;width:40px;height:40px;margin-left:auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;font-size:1.4rem;cursor:pointer}
+#goals summary::-webkit-details-marker{display:none}
+.bar{position:relative}
+.bar b{position:absolute;right:0;top:0;height:100%;background:#6f4232}
 </style>
 </head>
 <body>
@@ -61,7 +65,7 @@ li button{border:0;color:var(--soft)}
   </button>
   <div id="macros"></div>
   <details><summary>Fibres</summary><div id="extra"></div></details>
-  <details id="goals"><summary>Modifier mes objectifs</summary><div class="two" id="gf"></div><button class="go" id="gs">Enregistrer</button></details>
+  <details id="goals"><summary aria-label="Modifier mes objectifs">⚙&#xFE0E;</summary><div class="two" id="gf"></div><button class="go" id="gs">Enregistrer</button></details>
 </section>
 
 <section>
@@ -121,7 +125,7 @@ function render(){
   $('kcal').textContent=Math.round(t.k);
   $('goal').textContent='sur '+db.goals.k+' kcal';
   $('arc').setAttribute('stroke-dasharray',Math.min(100,t.k/db.goals.k*100)+' 100');
-  const bar=n=>`<div class="macro"><p><span>${n[1]}</span><small>${fmt(t[n[0]])} / ${fmt(db.goals[n[0]])} g</small></p><div class="bar"><i style="width:${Math.min(100,t[n[0]]/db.goals[n[0]]*100)}%"></i></div></div>`;
+  const bar=n=>`<div class="macro"><p><span>${n[1]}</span><small>${fmt(t[n[0]])} / ${fmt(db.goals[n[0]])} g</small></p><div class="bar"><i style="width:${Math.min(100,t[n[0]]/db.goals[n[0]]*100)}%"></i><b style="width:${Math.min(100,Math.max(0,t[n[0]]/db.goals[n[0]]-1)*100)}%"></b></div></div>`;
   $('macros').innerHTML=N.slice(1,4).map(bar).join('');
   $('extra').innerHTML=N.slice(4).map(bar).join('');
   $('meals').replaceChildren(...MEALS.map((m,i)=>{

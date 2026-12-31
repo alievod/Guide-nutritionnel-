@@ -9,70 +9,80 @@
 <meta name="apple-mobile-web-app-title" content="Mes repas">
 <title>Mes repas</title>
 <style>
-:root{--bg:#faf6ee;--card:#fff;--field:#f4eee6;--thumb:#fff;--ink:#000;--soft:#5c5551;--line:#e9e1d8;--main:#a85f6b;--tint:#f6e9ea;--tink:#8a4753;--over:#6b6b3a;--water:#2f95d6;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--card:#2c2c2e;--field:#3a3a3c;--thumb:#636366;--ink:#fff;--soft:#c7c7cc;--line:#48484a;--tint:#4a383b;--tink:#f0bcc4;--water:#5ab8f0}}
+:root{--bg:#faf6ee;--card:#fff;--field:#f4eee6;--thumb:#fff;--ink:#000;--soft:#5c5551;--line:#e9e1d8;--main:#a85f6b;--tint:#f6e9ea;--tink:#8a4753;--over:#6b6b3a;--water:#2f95d6;--edge:#efe8de;--rose:#a85f6b;--p:var(--rose);--g:#bd8a45;--l:#8077a8;--f:#4d8f86;--alert:#b3261e;--wtint:#e6f2fa;--r:12px;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--card:#2c2c2e;--field:#3a3a3c;--thumb:#636366;--ink:#fff;--soft:#c7c7cc;--line:#48484a;--tint:#4a383b;--tink:#f0bcc4;--water:#5ab8f0;--edge:#3d3d40;--rose:#d08a95;--g:#d6a766;--l:#a69dd0;--f:#72b5ab;--over:#94944f;--alert:#ff8a80;--wtint:#263c4b}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0 auto;max-width:460px;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+body{margin:0 auto;max-width:460px;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 header{padding:0 4px 12px}
 header p{margin:0;color:var(--soft);font-size:.8rem;text-transform:capitalize}
 h1{margin:0;font-size:2rem;letter-spacing:-.02em}
 h2{margin:0;font-size:1.1rem}
-section{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
+section{background:var(--card);border:1px solid var(--edge);border-radius:20px;padding:16px;margin-bottom:12px}
 button,input{font:inherit;color:inherit;border:0;background:none;min-width:0}
 input{width:100%;outline:0}
-button{cursor:pointer;min-height:44px;border-radius:12px;transition:opacity .15s}
+button{cursor:pointer;min-height:44px;border-radius:var(--r);transition:opacity .15s}
 button:active{opacity:.6}
 .go{background:var(--main);color:#fff;font-weight:600}
 .tint{background:var(--tint);color:var(--tink);font-weight:600}
 .row{display:flex;gap:8px;margin-top:10px}
 .row>*{flex:1}
-.ring{display:block;width:176px;height:176px;margin:0 auto 4px;padding:0;position:relative;border-radius:50%}
+.ring{display:block;width:152px;height:152px;margin:0 auto 4px;padding:0;position:relative;border-radius:50%}
 .ring svg{transform:rotate(-90deg)}
-#arc{transition:stroke-dasharray .4s}
+#arc{stroke:var(--rose);stroke-linecap:round;transition:stroke-dasharray .6s ease,opacity .3s}
 .ring div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center}
-.ring b{font-size:2.6rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#goal{white-space:pre-line}
+.ring b{font-size:2.4rem;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 small{color:var(--soft);font-size:.8rem}
 .macro{margin-top:10px}
 .macro p{display:flex;justify-content:space-between;margin:0 0 4px;font-size:.9rem;font-weight:500}
-.bar{position:relative;height:6px;background:var(--line);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--main);transition:width .4s}
-.bar b{position:absolute;right:0;top:0;height:100%;background:var(--over)}
-#meals{position:relative;display:grid;grid-template-columns:repeat(4,1fr);background:var(--field);padding:3px;border-radius:12px;margin-top:12px}
+.bar{position:relative;height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--c,var(--rose));transition:width .6s ease}
+.bar b{position:absolute;right:0;top:0;width:0;height:100%;background:var(--over);transition:width .6s ease}
+.over b{box-shadow:-2px 0 0 var(--card)}
+#meals{position:relative;display:grid;grid-template-columns:repeat(4,1fr);background:var(--field);padding:3px;border-radius:var(--r);margin-top:12px}
 #meals::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/4);background:var(--thumb);border-radius:9px;transform:translateX(calc(var(--i)*100%));transition:transform .25s}
 #meals button{position:relative;min-height:34px;padding:0;font-size:.8rem;color:var(--soft)}
 #meals [aria-pressed=true]{color:var(--ink);font-weight:600}
-#name{background:var(--field);border-radius:12px;padding:0 12px;height:46px}
+#name{background:var(--field);border-radius:var(--r);padding:0 12px;height:46px}
 #scan{flex:0 0 46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--tink)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.f{display:block;background:var(--field);border-radius:12px;padding:6px 12px}
+.f{display:block;background:var(--field);border-radius:var(--r);padding:5px 12px;cursor:text;box-shadow:inset 0 0 0 1px transparent}
 .f span{font-size:.75rem;color:var(--soft)}
 .f div{display:flex;align-items:center;gap:4px}
-.f input{height:28px;padding:0;font-size:1.05rem}
+.f input{height:25px;padding:0;font-size:1.05rem}
 .f em{font-style:normal;font-size:.8rem;color:var(--soft)}
-.f:focus-within,#name:focus{box-shadow:0 0 0 2px var(--main)}
-.f.bad{box-shadow:0 0 0 2px var(--main);background:var(--tint)}
+.f:has(input:not(:placeholder-shown)){background:var(--card);box-shadow:inset 0 0 0 1px var(--rose)}
+.f:focus-within,#name:focus{box-shadow:inset 0 0 0 2px var(--rose)}
+.f.bad{box-shadow:inset 0 0 0 2px var(--alert)}
+.f.bad span{color:var(--alert)}
+input::placeholder{color:var(--soft);opacity:.6}
 .cap{display:block;margin:12px 2px 0}
 #msg{margin:8px 0 0;font-size:.85rem;color:var(--soft)}
 #msg:empty{display:none}
 ul{list-style:none;padding:0;margin:8px 0 0}
 li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0;overflow-wrap:anywhere}
 li button{min-width:44px;color:var(--soft)}
-#goals summary{list-style:none;width:40px;height:40px;margin:10px 0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--field);border-radius:12px;font-size:1.3rem;cursor:pointer}
+#goals summary{list-style:none;width:40px;height:40px;margin:10px 0 0 auto;display:flex;align-items:center;justify-content:center;background:var(--field);border-radius:var(--r);font-size:1.3rem;cursor:pointer}
 #goals summary::-webkit-details-marker{display:none}
 #gs{width:100%;margin-top:8px}
-#reader{position:relative;margin-top:10px;border-radius:12px;overflow:hidden}
+#reader{position:relative;margin-top:10px;border-radius:var(--r);overflow:hidden}
 #reader video{display:block;width:100%;height:240px;object-fit:cover}
 #reader::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:var(--main)}
 #torch{display:flex;width:44px;margin:8px auto 0;align-items:center;justify-content:center;border-radius:50%;background:var(--field)}
 #torch[hidden],#reader[hidden]{display:none}
 #torch[aria-pressed=true]{background:#fff;color:#000;box-shadow:0 0 0 1px #000}
 .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
-#ml{font-size:1.4rem;font-weight:700}
+#ml{font-size:1.6rem;font-weight:700}
 #wbar{background:var(--water)}
-.glasses{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
-.glasses button{padding:4px 0;background:var(--field)}
-.glasses svg{max-width:100%;vertical-align:middle}
-.glass{fill:none;stroke:var(--main);stroke-width:2;stroke-linejoin:round}
+.glasses{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.glasses button{padding:8px 0;background:var(--field);transition:transform .15s,background .3s}
+.glasses button:active{transform:scale(.94)}
+.glasses .full{background:var(--wtint)}
+.glasses svg{width:40px;max-width:100%;height:auto;vertical-align:middle}
+.glass{fill:none;stroke:var(--rose);stroke-width:2;stroke-linejoin:round}
+.plus{stroke:var(--rose);stroke-width:2.5;stroke-linecap:round}
+.hint{margin:8px 2px 0;font-size:.85rem;color:var(--soft)}
 .water{fill:var(--water)}
 .pour{animation:rise 1.3s ease-out}
 @keyframes rise{from{transform:translateY(32px)}to{transform:translateY(0)}}
@@ -91,7 +101,7 @@ li button{min-width:44px;color:var(--soft)}
   </button>
   <div id="macros"></div>
   
-  <details id="goals"><summary aria-label="Modifier mes objectifs">⚙&#xFE0E;</summary><div class="grid" id="gf"></div><button class="go" id="gs">Enregistrer</button></details>
+  <details id="goals"><summary aria-label="Modifier mes objectifs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5" stroke-width="3" stroke-dasharray="3.3 3.38"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5"/></svg></summary><div class="grid" id="gf"></div><button class="go" id="gs">Enregistrer</button></details>
 </section>
 
 <section>
@@ -103,6 +113,7 @@ li button{min-width:44px;color:var(--soft)}
     <input id="name" placeholder="Nom ou code-barres">
     <button id="scan" aria-label="Scanner un code-barres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
   </div>
+  <small class="cap">Obligatoire</small>
   <div class="grid" id="fields"></div>
   <small class="cap">Pour 100 g, facultatif</small>
   <div class="grid" id="fields2"></div>
@@ -114,6 +125,7 @@ li button{min-width:44px;color:var(--soft)}
 <section>
   <div class="head"><h2>Eau</h2><div><span id="ml"></span> <small id="mlgoal"></small></div></div>
   <div class="bar"><i id="wbar"></i></div>
+  <p class="hint"><span id="mlleft"></span> · touche un verre (250 ml)</p>
   <svg width="0" height="0" style="position:absolute"><clipPath id="cup"><path d="M4 3h28l-4 38H8z"/></clipPath></svg>
   <div class="glasses" id="glasses"></div>
 </section>
@@ -139,11 +151,11 @@ const fmt=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
 function field(box,id,text,unit){
   const l=document.createElement('label');
   l.className='f';
-  l.innerHTML=`<span>${text}</span><div><input id="${id}" inputmode="decimal"><em>${unit}</em></div>`;
+  l.innerHTML=`<span>${text}</span><div><input id="${id}" inputmode="decimal" placeholder="–"><em>${unit}</em></div>`;
   $(box).append(l);
 }
-field('fields','q','Quantité (obligatoire)','g');
-field('fields','k','Pour 100 g (obligatoire)','kcal');
+field('fields','q','Quantité','g');
+field('fields','k','Calories / 100 g','kcal');
 N.slice(1).forEach(n=>field('fields2',n[0],n[1],'g'));
 MEALS.forEach((m,i)=>{
   const b=document.createElement('button');
@@ -152,15 +164,30 @@ MEALS.forEach((m,i)=>{
 });
 const vol=ml=>ml<1000?ml+' ml':fmt2(ml/1000)+' L';
 
+N.slice(1).forEach(n=>$('macros').insertAdjacentHTML('beforeend',`<div class="macro" id="m_${n[0]}" style="--c:var(--${n[0]})"><p><span>${n[1]}</span><small></small></p><div class="bar"><i></i><b></b></div></div>`));
+let frame;
+function count(to){
+  cancelAnimationFrame(frame);
+  const el=$('kcal'),from=+el.textContent,t0=performance.now();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return el.textContent=to;
+  const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/500));el.textContent=Math.round(from+(to-from)*k);if(k<1)frame=requestAnimationFrame(step)};
+  frame=requestAnimationFrame(step);
+}
+document.addEventListener('input',e=>e.target.closest('.f')?.classList.remove('bad'));
 function render(){
   const d=day(),t={};
   N.forEach(n=>t[n[0]]=d.items.reduce((a,x)=>a+x[n[0]],0));
-  $('kcal').textContent=Math.round(t.k);
-  $('goal').textContent='sur '+db.goals.k+' kcal';
+  count(Math.round(t.k));
+  $('arc').style.opacity=t.k?1:0;
+  $('goal').textContent='sur '+db.goals.k+' kcal'+(t.k>db.goals.k?'\n+'+Math.round(t.k-db.goals.k):'');
   $('arc').setAttribute('stroke-dasharray',Math.min(100,t.k/db.goals.k*100)+' 100');
-  const bar=n=>`<div class="macro"><p><span>${n[1]}</span><small>${fmt(t[n[0]])} / ${fmt(db.goals[n[0]])} g</small></p><div class="bar"><i style="width:${Math.min(100,t[n[0]]/db.goals[n[0]]*100)}%"></i><b style="width:${Math.min(100,Math.max(0,t[n[0]]/db.goals[n[0]]-1)*100)}%"></b></div></div>`;
-  $('macros').innerHTML=N.slice(1).map(bar).join('');
-  
+  N.slice(1).forEach(n=>{
+    const v=t[n[0]],g=db.goals[n[0]],m=$('m_'+n[0]);
+    m.querySelector('small').textContent=`${fmt(v)} / ${fmt(g)} g`+(v>g?` · +${fmt(v-g)}`:'');
+    m.querySelector('i').style.width=Math.min(100,v/g*100)+'%';
+    m.querySelector('b').style.width=Math.min(100,Math.max(0,v/g-1)*100)+'%';
+    m.classList.toggle('over',v>g);
+  });
   $('date').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   $('meals').style.setProperty('--i',meal);
   [...$('meals').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==meal));
@@ -174,15 +201,18 @@ function render(){
     li.append(s,b);return li;
   }));
   $('ml').textContent=vol(d.water*250);
+  $('mlleft').textContent=d.water*250<db.goals.w?'Encore '+vol(db.goals.w-d.water*250):'Objectif atteint';
   $('mlgoal').textContent='sur '+vol(db.goals.w);
   $('wbar').style.width=Math.min(100,d.water*250/db.goals.w*100)+'%';
   $('glasses').replaceChildren(...Array.from({length:Math.max(Math.ceil(db.goals.w/250),d.water+1)},(_,i)=>{
     const b=document.createElement('button');
     b.className=i<d.water?'full':'';
     b.ariaLabel='Verre '+(i+1);
+    b.setAttribute('aria-pressed',i<d.water);
+    const plus=i==d.water?'<path class="plus" d="M13 22h10M18 17v10"/>':'';
     const wave=i==poured?'<path class="water wave" d="M-36 11q9-6 18 0t18 0t18 0t18 0z"/>':'';
     const water=i<d.water?`<g clip-path="url(#cup)"><g class="${i==poured?'pour':''}"><rect class="water" y="11" width="36" height="33"/>${wave}</g></g>`:'';
-    b.innerHTML=`<svg width="36" height="44" viewBox="0 0 36 44">${water}<path class="glass" d="M4 3h28l-4 38H8z"/></svg>`;
+    b.innerHTML=`<svg width="36" height="44" viewBox="0 0 36 44">${water}<path class="glass" d="M4 3h28l-4 38H8z"/>${plus}</svg>`;
     b.onclick=()=>{poured=i<d.water?-1:i;d.water=i<d.water?i:i+1;save();render();poured=-1};
     return b;
   }));
@@ -272,6 +302,7 @@ async function lookup(text){
     if(!p){$('msg').textContent='Produit inconnu : saisis les valeurs de l’étiquette.';return}
     $('name').value=p.product_name_fr||p.product_name||'';
     N.forEach(n=>$(n[0]).value=p.nutriments?.[n[2]+'_100g']??'');
+    document.querySelectorAll('.f.bad').forEach(f=>f.classList.remove('bad'));
     $('msg').textContent='Vérifie avec l’étiquette, complète les cases vides, puis indique la quantité.';
   }catch(e){$('msg').textContent='Recherche impossible. Vérifie ta connexion et réessaie.'}
 }

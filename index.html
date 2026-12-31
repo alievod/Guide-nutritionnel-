@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Mes repas">
 <title>Mes repas</title>
 <style>
-:root{--bg:#faf6ee;--card:#fffdf9;--ink:#000;--soft:#000;--line:#ece3da;--main:#b76e79;--on:#000;color-scheme:light dark}
+:root{--bg:#faf6ee;--card:#fffdf9;--ink:#000;--soft:#000;--line:#ece3da;--main:#b76e79;--on:#fff;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--card:#2c2c2e;--ink:#fff;--soft:#fff;--line:#48484a;--on:#fff}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:460px;margin-inline:auto}
@@ -45,9 +45,11 @@ li button{border:0;color:var(--soft)}
 .glasses svg{max-width:100%}
 .glasses .glass{fill:none;stroke:var(--main);stroke-width:2}
 .water{fill:var(--main)}
-.pour{animation:pour 1.3s ease-out}
-@keyframes pour{from{transform:translate(0,32px)}to{transform:translate(36px,0)}}
-@media(prefers-reduced-motion:reduce){.pour{animation:none}}
+.pour{animation:rise 1.3s ease-out}
+@keyframes rise{from{transform:translateY(32px)}to{transform:translateY(0)}}
+.wave{transform-origin:0 11px;transform:scaleY(0);animation:wave 1.3s ease-out}
+@keyframes wave{from{transform:translateX(0) scaleY(1)}to{transform:translateX(36px) scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.pour,.wave{animation:none}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 </style>
 </head>
@@ -58,7 +60,7 @@ li button{border:0;color:var(--soft)}
     <div><b id="kcal">0</b><small id="goal"></small></div>
   </button>
   <div id="macros"></div>
-  <details><summary>Sucres, fibres, sel</summary><div id="extra"></div></details>
+  <details><summary>Fibres</summary><div id="extra"></div></details>
   <details id="goals"><summary>Modifier mes objectifs</summary><div class="two" id="gf"></div><button class="go" id="gs">Enregistrer</button></details>
 </section>
 
@@ -88,7 +90,7 @@ li button{border:0;color:var(--soft)}
 const $=id=>document.getElementById(id);
 const MEALS=['Petit-déj','Déjeuner','Goûter','Dîner'];
 // [clé, libellé, clé Open Food Facts, objectif en g]
-const N=[['k','Calories','energy-kcal'],['p','Protéines','proteins',100],['g','Glucides','carbohydrates',250],['l','Lipides','fat',70],['s','Sucres','sugars',50],['f','Fibres','fiber',30],['se','Sel','salt',5]];
+const N=[['k','Calories','energy-kcal'],['p','Protéines','proteins',100],['g','Glucides','carbohydrates',250],['l','Lipides','fat',70],['f','Fibres','fiber',30]];
 let db={goal:2000,days:{}};
 try{db=JSON.parse(localStorage.getItem('repas'))||db}catch(e){}
 let meal=0,poured=-1;
@@ -97,6 +99,7 @@ const today=()=>new Date().toLocaleDateString('fr-CA');
 const day=()=>db.days[today()]||(db.days[today()]={items:[],water:0});
 const save=()=>{try{localStorage.setItem('repas',JSON.stringify(db))}catch(e){$('msg').textContent='Enregistrement impossible sur cet appareil.'}};
 const num=v=>parseFloat(String(v).replace(',','.'))||0;
+const fmt2=v=>v.toLocaleString('fr-FR');
 const fmt=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
 
 function field(box,id,text){
@@ -134,12 +137,13 @@ function render(){
     b.onclick=()=>{d.items.splice(d.items.indexOf(x),1);save();render()};
     li.append(s,b);return li;
   }));
-  $('ml').textContent=d.water*250+' ml';
+  $('ml').textContent=d.water<4?d.water*250+' ml':fmt2(d.water/4)+' L';
   $('glasses').replaceChildren(...Array.from({length:Math.max(8,d.water+1)},(_,i)=>{
     const b=document.createElement('button');
     b.className=i<d.water?'full':'';
     b.ariaLabel='Verre '+(i+1);
-    const water=i<d.water?`<g clip-path="url(#cup)"><path class="water${i==poured?' pour':''}" d="M-36 11q9-4 18 0t18 0t18 0t18 0V44H-36z"/></g>`:'';
+    const wave=i==poured?'<path class="water wave" d="M-36 11q9-6 18 0t18 0t18 0t18 0z"/>':'';
+    const water=i<d.water?`<g clip-path="url(#cup)"><g class="${i==poured?'pour':''}"><rect class="water" y="11" width="36" height="33"/>${wave}</g></g>`:'';
     b.innerHTML=`<svg width="36" height="44" viewBox="0 0 36 44">${water}<path class="glass" d="M4 3h28l-4 38H8z"/></svg>`;
     b.onclick=()=>{poured=i<d.water?-1:i;d.water=i<d.water?i:i+1;save();render();poured=-1};
     return b;
